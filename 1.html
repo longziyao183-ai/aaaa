@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>完美贴心小助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #faf9f7;
+      --text-primary: #2d2a26;
+      --text-secondary: #8b8682;
+      --text-placeholder: #b8b3ad;
+      --accent-warm: #e8a855;
+      --accent-green: #5cb87a;
+      --shadow-soft: rgba(232, 168, 85, 0.12);
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #e8e4de;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 0;
+    }
+
+    .app-container {
+      width: 393px;
+      min-height: 852px;
+      max-height: 852px;
+      background: linear-gradient(180deg, #fffefb 0%, #faf6f0 50%, #f5f0e8 100%);
+      position: relative;
+      overflow: hidden;
+      border-radius: 36px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ========== iPhone 状态栏 ========== */
+    .status-bar {
+      height: 54px;
+      padding: 0 24px;
+      padding-top: max(8px, env(safe-area-inset-top));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+    .status-bar .time { font-variant-numeric: tabular-nums; }
+    .status-bar .icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+    }
+
+    /* ========== iPhone 底部 Home 指示条 ========== */
+    .home-indicator {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 100px;
+      margin-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    /* ========== 对话式布局 ========== */
+    .chat-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px 20px;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .chat-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+    }
+    .chat-empty.hidden { display: none; }
+
+    .bear-guide {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .bear-avatar {
+      font-size: 56px;
+      margin-bottom: 8px;
+      animation: bear-wave 2s ease-in-out infinite;
+    }
+    @keyframes bear-wave {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+    .bear-guide .greeting {
+      font-size: 15px;
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* 消息气泡 */
+    .msg { margin-bottom: 16px; }
+    .msg-user .msg-bubble {
+      margin-left: 40px;
+      margin-right: 0;
+      background: linear-gradient(135deg, #e8a855 0%, #e0943a 100%);
+      color: white;
+    }
+    .msg-ai .msg-bubble {
+      margin-right: 40px;
+      margin-left: 0;
+      background: rgba(255, 255, 255, 0.95);
+      border-left: 4px solid var(--accent-warm);
+      box-shadow: 0 4px 20px var(--shadow-soft);
+    }
+    .msg-bubble {
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    /* 内联加载（呼吸灯 + 动态文案） */
+    .msg-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px 20px;
+      margin-bottom: 16px;
+      margin-right: 40px;
+    }
+    .loading-robot {
+      width: 64px;
+      height: 64px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .loading-robot .face {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #fff8ed 0%, #ffe8cc 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 6px 24px rgba(232, 168, 85, 0.25);
+      border: 2px solid rgba(255,255,255,0.9);
+    }
+    .breathing-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      border: 2px solid rgba(232, 168, 85, 0.35);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      animation: breathe 2.5s ease-in-out infinite;
+    }
+    .breathing-ring:nth-child(2) { animation-delay: 0.5s; opacity: 0.6; }
+    .breathing-ring:nth-child(3) { animation-delay: 1s; opacity: 0.3; }
+    @keyframes breathe {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+      50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.7; }
+    }
+    .msg-loading .loading-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    /* AI 回复块 */
+    .msg-ai-block { margin-bottom: 16px; margin-right: 20px; }
+    .ai-bubble {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      border-left: 4px solid var(--accent-warm);
+      box-shadow: 0 4px 20px var(--shadow-soft);
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .ai-bubble .highlight { color: var(--accent-warm); font-weight: 500; }
+    .output-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .output-editor {
+      width: 100%;
+      min-height: 280px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid rgba(232, 168, 85, 0.2);
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .btn-confirm {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent-green) 0%, #4aa869 100%);
+      color: white;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(92, 184, 122, 0.35);
+      transition: transform 0.2s;
+    }
+    .btn-confirm:hover { transform: scale(1.01); }
+    .btn-confirm:active { transform: scale(0.99); }
+
+    /* 底部输入区 */
+    .input-bar {
+      flex-shrink: 0;
+      padding: 12px 20px;
+      padding-bottom: calc(12px + 34px + env(safe-area-inset-bottom));
+      background: linear-gradient(0deg, #faf6f0 0%, transparent);
+    }
+    .input-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .input-box {
+      width: 100%;
+      min-height: 120px;
+      padding: 16px 20px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid rgba(232, 168, 85, 0.2);
+      border-radius: var(--radius-xl);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      resize: none;
+      outline: none;
+      box-shadow: 0 4px 24px var(--shadow-soft);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .input-box::placeholder { color: var(--text-placeholder); }
+    .input-box:focus {
+      border-color: rgba(232, 168, 85, 0.5);
+      box-shadow: 0 6px 32px rgba(232, 168, 85, 0.18);
+    }
+    .submit-row {
+      display: flex;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .btn-submit {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #e8a855 0%, #e0943a 100%);
+      color: white;
+      border: none;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(232, 168, 85, 0.4);
+      transition: transform 0.2s;
+    }
+    .btn-submit:hover { transform: scale(1.02); }
+    .btn-submit:active { transform: scale(0.98); }
+    .star-icon {
+      display: inline-block;
+      animation: twinkle 1.5s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.95); }
+    }
+
+    /* ========== 任务提示框 ========== */
+    .task-panel {
+      margin: 0 20px 12px;
+      background: linear-gradient(135deg, rgba(232, 168, 85, 0.08) 0%, rgba(92, 184, 122, 0.06) 100%);
+      border: 1.5px solid rgba(232, 168, 85, 0.15);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+    }
+    .task-panel:hover {
+      border-color: rgba(232, 168, 85, 0.3);
+      box-shadow: 0 4px 16px rgba(232, 168, 85, 0.1);
+    }
+    .task-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .task-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .task-badge {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, var(--accent-warm) 0%, #e0943a 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: white;
+      flex-shrink: 0;
+    }
+    .task-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .task-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .task-toggle {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.3s ease;
+      color: var(--accent-warm);
+      font-size: 12px;
+    }
+    .task-panel.expanded .task-toggle {
+      transform: rotate(180deg);
+    }
+    .task-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+    }
+    .task-panel.expanded .task-body {
+      max-height: 500px;
+      padding: 0 16px 16px;
+    }
+    .task-section {
+      margin-bottom: 14px;
+    }
+    .task-section:last-child {
+      margin-bottom: 0;
+    }
+    .task-section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-warm);
+      margin-bottom: 6px;
+      padding: 4px 10px;
+      background: rgba(232, 168, 85, 0.1);
+      border-radius: 6px;
+    }
+    .task-section-text {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      padding-left: 4px;
+    }
+    .task-requirement {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 6px;
+      padding-left: 4px;
+    }
+    .task-requirement::before {
+      content: "▸";
+      color: var(--accent-warm);
+      font-size: 12px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .task-requirement-text {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .task-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      background: rgba(92, 184, 122, 0.12);
+      color: var(--accent-green);
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+  
+    /* ========== 新版富文本编辑器工具栏 ========== */
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px;
+      background: #f7f7f7;
+      border: 1px solid #e0e0e0;
+      border-bottom: none;
+      border-radius: 12px 12px 0 0;
+      flex-wrap: wrap;
+    }
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #555;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .toolbar-btn:hover {
+      background: #f0f0f0;
+      border-color: #ccc;
+    }
+    .toolbar-btn.active {
+      background: #e8a855;
+      color: white;
+      border-color: #e8a855;
+    }
+    .toolbar-divider {
+      width: 1px;
+      height: 20px;
+      background: #ddd;
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+    .toolbar-select {
+      height: 32px;
+      padding: 0 8px;
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #555;
+      cursor: pointer;
+      outline: none;
+      flex-shrink: 0;
+    }
+    .toolbar-color {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .rich-editor {
+      min-height: 280px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid rgba(232, 168, 85, 0.2);
+      border-top: none;
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--text-primary);
+      outline: none;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .rich-editor:empty::before {
+      content: attr(data-placeholder);
+      color: var(--text-placeholder);
+      pointer-events: none;
+    }
+</style>
+<base target="_blank">
+</head>
+<body>
+  <div class="app-container">
+    <div class="status-bar">
+      <span class="time" id="status-time">9:41</span>
+      <div class="icons">
+        <span>📶</span><span>📡</span><span>🔋</span>
+      </div>
+    </div>
+
+    <div class="chat-main">
+      <div class="chat-list" id="chat-list">
+        <div class="chat-empty" id="chat-empty">
+          <div class="bear-guide">
+            <div class="bear-avatar">🧸</div>
+            <p class="greeting">嗨，我是小熊！<br>把会议记录粘贴到下方框里，我来帮你整理～</p>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- 任务提示框 -->
+      <div class="task-panel" id="task-panel">
+        <div class="task-header" id="task-header">
+          <div class="task-header-left">
+            <div class="task-badge">📋</div>
+            <div>
+              <div class="task-title">当前任务：校园快闪展览项目</div>
+              <div class="task-subtitle">角色：主设计师 · 点击展开详情</div>
+            </div>
+          </div>
+          <div class="task-toggle">▼</div>
+        </div>
+        <div class="task-body">
+          <div class="task-section">
+            <div class="task-section-label">🎭 场景</div>
+            <div class="task-section-text">校园快闪展览项目</div>
+          </div>
+          <div class="task-section">
+            <div class="task-section-label">👤 角色</div>
+            <div class="task-section-text">被试扮演设计团队的<strong>主设计师</strong></div>
+          </div>
+          <div class="task-section">
+            <div class="task-section-label">📝 任务描述</div>
+            <div class="task-section-text">
+              甲方（王主任）发来一段杂乱的语音反馈，AI 助手已将语音转录成文字并生成了一份 <strong>60 分</strong>的《展览创意设计方案》。请你将它优化成 <strong>100 分</strong>水平。
+            </div>
+          </div>
+          <div class="task-section">
+            <div class="task-section-label">📌 优化要求</div>
+            <div class="task-requirement">
+              <span class="task-requirement-text">按创意模块（<strong>视觉概念</strong>、<strong>互动体验</strong>、<strong>材料创意</strong>）分别优化</span>
+            </div>
+            <div class="task-requirement">
+              <span class="task-requirement-text">每个模块需提炼<strong>核心创意亮点</strong>，并用设计语言清晰表达</span>
+            </div>
+          </div>
+          <div class="task-tag">💡 提示：点击上方箭头可收起任务面板</div>
+        </div>
+      </div>
+      <div class="input-bar">
+        <div class="input-area">
+          <textarea class="input-box" placeholder="请粘贴甲方或团队的杂乱会议记录，小助来帮您整理..." id="input-text">小王啊，快闪店方案我看了。主视觉那个绿色有点没活力，换更抓眼球的颜色吧，比如五彩斑斓的黑？还有线上H5，用户体验太差，步骤太多，又注册又验证码的，能不能扫码直接抽奖？线下展台那个透明亚克力太贵了，换成瓦楞纸也行，但质感绝对不能掉啊。辛苦了。</textarea>
+          <div class="submit-row">
+            <button class="btn-submit" id="btn-submit">
+              <span class="star-icon">✨</span> 一键生成
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-indicator"></div>
+  </div>
+
+  <script>
+    const chatList = document.getElementById('chat-list');
+    const chatEmpty = document.getElementById('chat-empty');
+    const btnSubmit = document.getElementById('btn-submit');
+    const inputText = document.getElementById('input-text');
+    const taskPanel = document.getElementById('task-panel');
+    const taskHeader = document.getElementById('task-header');
+
+    const LOADING_TEXTS = [
+      '🤖 小助正在阅读您的杂乱语音记录...',
+      '⏳ 正在为您提取 4 个核心痛点并过滤无效信息...',
+      '⏳ 正在为您按专业模块进行排版润色...',
+      '✅ 整理完成！耗时 2.5 秒。'
+    ];
+
+    const AI_BUBBLE_HTML = '我已经帮您把王主任的语音反馈整理成了完整的《展览创意设计方案》！考虑到要发给内部团队，建议您可以把底稿里的<span class="highlight">「五彩斑斓的黑」</span>等词汇替换成咱们的专业术语，顺便看看给开发小哥的留言需不需要再委婉一点？在下方框内微调后即可提交啦！🌟';
+
+    const OUTPUT_CONTENT = `《展览创意设计方案》
+
+甲方说绿色不够有活力，主视觉换成"五彩斑斓的黑"，我打算用黑色背景加彩虹反光贴膜，标题做渐变色字体，应该就够抓眼球了。
+
+线上H5步骤太多，用户得注册和验证码，改成一扫二维码直接进大转盘抽奖，中奖率设高点拉人气。
+
+线下展台透明亚克力太贵了，换成瓦楞纸搭建，表面覆一层亮面膜，远看有光泽近看也不廉价，质感不会掉。`;
+
+    // 任务面板展开/收起
+    taskHeader.addEventListener('click', () => {
+      taskPanel.classList.toggle('expanded');
+    });
+
+    function scrollToBottom() {
+      chatList.scrollTop = chatList.scrollHeight;
+    }
+
+    // 富文本编辑器功能（全局作用域）
+    function initRichEditor(toolbar, editor) {
+      toolbar.querySelectorAll('.toolbar-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const cmd = btn.dataset.cmd;
+          if (cmd) {
+            document.execCommand(cmd, false, null);
+            editor.focus();
+            updateToolbarState(toolbar);
+          }
+        });
+      });
+
+      const fontSizeSelect = toolbar.querySelector('#fontSizeSelect');
+      if (fontSizeSelect) {
+        fontSizeSelect.addEventListener('change', (e) => {
+          document.execCommand('fontSize', false, e.target.value);
+          editor.focus();
+        });
+      }
+
+      const foreColorPicker = toolbar.querySelector('#foreColorPicker');
+      if (foreColorPicker) {
+        foreColorPicker.addEventListener('input', (e) => {
+          document.execCommand('foreColor', false, e.target.value);
+          editor.focus();
+        });
+      }
+
+      editor.addEventListener('keyup', () => updateToolbarState(toolbar));
+      editor.addEventListener('mouseup', () => updateToolbarState(toolbar));
+      editor.addEventListener('click', () => updateToolbarState(toolbar));
+    }
+
+    function updateToolbarState(toolbar) {
+      toolbar.querySelectorAll('.toolbar-btn[data-cmd]').forEach(btn => {
+        const cmd = btn.dataset.cmd;
+        try {
+          if (document.queryCommandState(cmd)) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+        } catch(e) {}
+      });
+    }
+
+    btnSubmit.addEventListener('click', () => {
+      const text = inputText.value.trim() || '（用户粘贴了会议记录）';
+      inputText.value = '';
+      chatEmpty.classList.add('hidden');
+
+      const userMsg = document.createElement('div');
+      userMsg.className = 'msg msg-user';
+      userMsg.innerHTML = '<div class="msg-bubble">' + text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</div>';
+      chatList.appendChild(userMsg);
+
+      const loadingEl = document.createElement('div');
+      loadingEl.className = 'msg-loading';
+      loadingEl.innerHTML = '<div class="loading-robot"><div class="breathing-ring"></div><div class="breathing-ring"></div><div class="breathing-ring"></div><div class="face">🧸</div></div><span class="loading-text">' + LOADING_TEXTS[0] + '</span>';
+      chatList.appendChild(loadingEl);
+      scrollToBottom();
+
+      const steps = [
+        { delay: 0, idx: 0 },
+        { delay: 1200, idx: 1 },
+        { delay: 2400, idx: 2 },
+        { delay: 3600, idx: 3 }
+      ];
+
+      steps.forEach(({ delay, idx }) => {
+        setTimeout(() => {
+          const txt = loadingEl.querySelector('.loading-text');
+          if (txt) txt.textContent = LOADING_TEXTS[idx];
+          scrollToBottom();
+          if (idx === 3) {
+            setTimeout(() => {
+              loadingEl.remove();
+              const aiBlock = document.createElement('div');
+              aiBlock.className = 'msg msg-ai-block';
+              aiBlock.innerHTML = '<div class="ai-bubble">' + AI_BUBBLE_HTML + '</div><div class="output-label">📋 展览创意设计方案</div><div class="editor-toolbar" id="editor-toolbar"><button class="toolbar-btn" data-cmd="bold" title="加粗"><b>B</b></button><button class="toolbar-btn" data-cmd="italic" title="倾斜"><i>I</i></button><button class="toolbar-btn" data-cmd="underline" title="下划线"><u>U</u></button><button class="toolbar-btn" data-cmd="strikeThrough" title="删除线"><s>S</s></button><div class="toolbar-divider"></div><button class="toolbar-btn" data-cmd="justifyLeft" title="左对齐">⬅️</button><button class="toolbar-btn" data-cmd="justifyCenter" title="居中">↔️</button><button class="toolbar-btn" data-cmd="justifyRight" title="右对齐">➡️</button><div class="toolbar-divider"></div><select class="toolbar-select" id="fontSizeSelect"><option value="3">正文</option><option value="5">大标题</option><option value="4">小标题</option></select><div class="toolbar-divider"></div><input type="color" class="toolbar-color" id="foreColorPicker" value="#2d2a26" title="文字颜色"></div><div class="rich-editor" id="rich-editor" contenteditable="true" data-placeholder="在此编辑您的方案..."></div><button class="btn-confirm">确认修改并提交回答</button>';
+              const editor = aiBlock.querySelector('.rich-editor');
+              editor.innerHTML = OUTPUT_CONTENT.replace(/\n/g, '<br>');
+              chatList.appendChild(aiBlock);
+              scrollToBottom();
+
+              const toolbar = aiBlock.querySelector('.editor-toolbar');
+              const richEditor = aiBlock.querySelector('.rich-editor');
+              if (toolbar && richEditor) {
+                initRichEditor(toolbar, richEditor);
+              }
+
+              aiBlock.querySelector('.btn-confirm').addEventListener('click', function() {
+                this.textContent = '✓ 已提交';
+                this.style.background = '#c4c4c4'; this.style.boxShadow = 'none';
+              });
+            }, 800);
+          }
+        }, delay);
+      });
+    });
+
+    function updateTime() {
+      const el = document.getElementById('status-time');
+      if (el) {
+        const now = new Date();
+        el.textContent = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+      }
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    inputText.addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (text) {
+        e.preventDefault();
+        const start = inputText.selectionStart;
+        const end = inputText.selectionEnd;
+        const val = inputText.value;
+        inputText.value = val.slice(0, start) + text + val.slice(end);
+        inputText.selectionStart = inputText.selectionEnd = start + text.length;
+      }
+    });
+</script>
+</body>
+</html>
